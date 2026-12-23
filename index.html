@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anor oshxonasi</title>
+<meta name="claude:search" content="Oʻzbek milliy taomlari oshxonasining olib ketish uchun buyurtma sayti (namuna). Menyuni toifa boʻyicha filtrlash, savatga qoʻshish, soni va jami narxni koʻrish, ism va telefon bilan buyurtma berish. Telefonda pastki panel, kompyuterda yon savat. Pastda UX qarorlari tushuntirilgan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+  /* Layout: phone = one column (menu, cart, form) with a sticky bottom bar; desktop (900px+) = menu left, sticky cart right. Accent is pomegranate, used only on things you can press. */
+  :root {
+    --bg: #F8F6F7;
+    --surface: #FFFFFF;
+    --fg: #1F1519;
+    --muted: #665A60;
+    --line: #E2DADE;
+    --accent: #A8123C;
+    --accent-ink: #FFFFFF;
+    --soft: #F7E6EC;
+    --ok: #1B7F4B;
+    --bad: #B3362A;
+    --display: "Unbounded", "Onest", system-ui, sans-serif;
+    --text: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #150F12; --surface: #1F171B; --fg: #F3ECEF; --muted: #AC9CA4; --line: #3A2D33;
+      --accent: #F0708F; --accent-ink: #2A0612; --soft: #33202A; --ok: #4CC38A; --bad: #FF8A7A; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #150F12; --surface: #1F171B; --fg: #F3ECEF; --muted: #AC9CA4; --line: #3A2D33;
+    --accent: #F0708F; --accent-ink: #2A0612; --soft: #33202A; --ok: #4CC38A; --bad: #FF8A7A; color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--fg); font: 400 16px/1.55 var(--text);
+    padding-block: 0 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  body.has-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .wrap { max-width: 1120px; margin-inline: auto; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  h1 { font: 600 clamp(2rem, 6vw, 3.2rem)/1.05 var(--display); letter-spacing: -0.03em; }
+  h2 { font: 600 1.25rem/1.2 var(--display); letter-spacing: -0.02em; }
+  h3 { font: 600 1.02rem/1.3 var(--text); }
+  p { margin: 0; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .label { font-size: 12.5px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding-block: 18px; }
+  .brand { font: 600 1.15rem var(--display); letter-spacing: -.03em; }
+  .brand i { font-style: normal; color: var(--accent); }
+  .info { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  .info b { color: var(--fg); font-weight: 500; }
+
+  .hero { padding-block: 20px 28px; display: grid; gap: 12px; }
+  .hero p { color: var(--muted); font-size: 1.08rem; max-width: 52ch; }
+  .demo { font-size: 13.5px; background: var(--soft); border-radius: 8px; padding: 8px 12px; width: fit-content; max-width: 100%; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; align-items: start; }
+  @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; } }
+
+  /* menu */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .chip { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 500; font-size: 15px; }
+  .chip:hover { border-color: var(--fg); }
+  .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+
+  .menu { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .item.in { border-color: var(--accent); }
+  .plate {
+    width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--line);
+    background: radial-gradient(circle, var(--c) 0 34%, color-mix(in srgb, var(--c) 22%, var(--surface)) 35% 100%);
+  }
+  .body { display: grid; gap: 4px; min-width: 0; align-content: start; }
+  .body p { font-size: 14px; color: var(--muted); }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+  .price { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .price small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .add { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-weight: 600; }
+  .add:hover { background: var(--soft); }
+  .step { display: inline-flex; align-items: center; border: 1.5px solid var(--accent); border-radius: 10px; overflow: hidden; }
+  .step button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--accent); font-size: 22px; line-height: 1; }
+  .step button:hover { background: var(--soft); }
+  .step output { min-width: 28px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* cart + form */
+  aside { min-width: 0; }
+  @media (min-width: 900px) { aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; } }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: grid; gap: 16px; }
+  .panel .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .empty { color: var(--muted); padding-block: 8px; }
+  .lines { list-style: none; margin: 0; padding: 0; display: grid; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-block: 12px; border-bottom: 1px solid var(--line); align-items: center; }
+  .line .nm { font-weight: 500; overflow-wrap: anywhere; }
+  .line .sum { font-variant-numeric: tabular-nums; text-align: right; font-size: 15px; }
+  .line .step { grid-column: 1; justify-self: start; }
+  .line .step button { width: 40px; height: 40px; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .total span:last-child { font: 600 1.35rem var(--display); letter-spacing: -.03em; }
+
+  form { display: grid; gap: 14px; }
+  .fld { display: grid; gap: 6px; min-width: 0; }
+  .fld label { font-weight: 500; font-size: 14.5px; }
+  .fld .opt { color: var(--muted); font-weight: 400; }
+  .inp { width: 100%; min-height: 48px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 14px; font-size: 16px; }
+  textarea.inp { min-height: 76px; padding: 12px 14px; resize: vertical; }
+  .inp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .tel { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .tel span { display: grid; place-items: center; padding: 0 12px; border: 1.5px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; background: var(--soft); font-weight: 500; }
+  .tel .inp { border-radius: 0 10px 10px 0; }
+  .fld .err { display: none; font-size: 13.5px; color: var(--bad); }
+  .fld.bad .err { display: block; }
+  .fld.bad .inp { border-color: var(--bad); }
+  .hint { font-size: 13.5px; color: var(--muted); }
+  .submit { min-height: 52px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 1.02rem; }
+  .submit:hover { filter: brightness(.93); }
+  .msg { font-size: 14.5px; color: var(--bad); min-height: 0; }
+  .msg:empty { display: none; }
+
+  .done h2 { font-size: 1.4rem; }
+  .done .no { font: 600 2.2rem/1 var(--display); letter-spacing: -.04em; color: var(--accent); }
+  .done ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .linkbtn { min-height: 48px; border: 1.5px solid var(--fg); border-radius: 12px; background: transparent; font-weight: 600; }
+
+  /* mobile bar */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+    padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .bar.on { display: flex; }
+  @media (min-width: 900px) { .bar.on { display: none; } body.has-bar { padding-bottom: 40px; } }
+  .bar .s { display: grid; line-height: 1.25; }
+  .bar .s b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .bar .s span { font-size: 13.5px; color: var(--muted); }
+  .bar button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  /* ux notes */
+  .ux { padding-top: 72px; }
+  .ux .head { display: grid; gap: 8px; margin-bottom: 24px; max-width: 62ch; }
+  .ux .head p { color: var(--muted); }
+  .notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1.5px solid var(--fg); }
+  .notes li { padding: 18px 20px 18px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .notes p { font-size: 14.5px; color: var(--muted); }
+  .notes .label { color: var(--accent); }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+  @media (max-width: 420px) { .panel { padding: 18px; } .item { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 14px; } .plate { width: 56px; height: 56px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Anor<i>.</i></div>
+    <div class="info"><span><b>10:00 – 23:00</b></span><span>Olib ketish · Chilonzor, 12-kvartal</span></div>
+  </header>
+
+  <div class="hero">
+    <h1>Milliy taomlar, 20 daqiqada tayyor</h1>
+    <p>Menyudan tanlang, ism va telefon raqamingizni yozing. Tayyor boʻlganda qoʻngʻiroq qilamiz.</p>
+    <div class="demo">Bu namuna sayt: buyurtma hech qayerga yuborilmaydi.</div>
+  </div>
+
+  <div class="layout">
+    <main id="menuArea">
+      <div class="chips" id="chips" role="group" aria-label="Menyu toifalari"></div>
+      <ul class="menu" id="menu"></ul>
+    </main>
+
+    <aside id="cart" aria-label="Savat va buyurtma" tabindex="-1">
+      <div class="panel" id="panel"></div>
+    </aside>
+  </div>
+
+  <section class="ux" aria-labelledby="uxh">
+    <div class="head">
+      <div class="label">Dizayn qarorlari</div>
+      <h2 id="uxh">Nega shunday qilingan</h2>
+      <p>Har bir qaror UX qoidasiga tayanadi. Sahifani telefonda va kompyuterda ochib solishtirib koʻring.</p>
+    </div>
+    <ul class="notes">
+      <li><span class="label">Tizim holati koʻrinadi</span><h3>Savat doim koʻz oldida</h3><p>Telefonda pastki panel soni va jami narxni koʻrsatib turadi. Kompyuterda savat yon tomonda qotib turadi.</p></li>
+      <li><span class="label">Xatoning oldini olish</span><h3>Telefon raqami tayyor prefiks bilan</h3><p>+998 oldindan yozilgan, foydalanuvchi faqat 9 ta raqam kiritadi. Boʻshliq va chiziqcha xalaqit bermaydi.</p></li>
+      <li><span class="label">Xatoni tuzatishga yordam</span><h3>Xato xabari yechimni aytadi</h3><p>“Notoʻgʻri” emas, “9 ta raqam kerak, masalan 90 123 45 67”. Kursor birinchi xato maydonga oʻtadi.</p></li>
+      <li><span class="label">Nazorat va erkinlik</span><h3>Hamma narsani qaytarish mumkin</h3><p>“−” tugmasi bilan taomni kamaytirish, soni 0 boʻlsa savatdan chiqadi. Savat sahifani yangilaganda ham saqlanadi.</p></li>
+      <li><span class="label">Fitts qonuni</span><h3>Bosish joyi kamida 44 px</h3><p>Barcha tugma va maydonlar barmoq uchun yetarli katta. Asosiy tugma eng katta va yagona toʻq rangda.</p></li>
+      <li><span class="label">Izchillik</span><h3>Bitta rang faqat bosiladigan narsada</h3><p>Anor rangi tugma va tanlangan taomda ishlatiladi. Matn va fon betaraf, shuning uchun nima bosilishi aniq koʻrinadi.</p></li>
+    </ul>
+  </section>
+
+  <footer>Anor namuna sayti. Menyu va narxlar oʻylab topilgan, tarmoqda hech narsa yuborilmaydi.</footer>
+</div>
+
+<div class="bar" id="bar">
+  <div class="s"><b id="barTotal">0 soʻm</b><span id="barCount">0 ta taom</span></div>
+  <button type="button" id="barGo">Buyurtma berish</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var CATS = [["all", "Hammasi"], ["food", "Taomlar"], ["drink", "Ichimliklar"], ["sweet", "Shirinliklar"]];
+  var ITEMS = [
+    { id: "palov",   cat: "food",  name: "Palov",              desc: "Guruch, sabzi, qoʻy goʻshti, noʻxat, bedana tuxumi bilan", price: 48000, w: "380 g", c: "#D9922B" },
+    { id: "lagmon",  cat: "food",  name: "Lagʻmon",            desc: "Qoʻlda tortilgan xamir, mol goʻshti, sabzavotli shoʻrva", price: 42000, w: "420 g", c: "#C4452B" },
+    { id: "manti",   cat: "food",  name: "Manti, 4 dona",      desc: "Qovoqli va goʻshtli, bugʻda pishirilgan, qatiq bilan", price: 38000, w: "320 g", c: "#E3B97A" },
+    { id: "mastava", cat: "food",  name: "Mastava",            desc: "Guruchli, sabzavotli, goʻshtli quyuq shoʻrva", price: 35000, w: "400 g", c: "#B86B3A" },
+    { id: "shashlik",cat: "food",  name: "Qoʻy shashligi",     desc: "Choʻgʻda pishirilgan, piyoz va non bilan", price: 32000, w: "120 g", c: "#8E3B2A" },
+    { id: "somsa",   cat: "food",  name: "Somsa",              desc: "Tandirda pishirilgan, goʻshtli", price: 12000, w: "110 g", c: "#D0A15A" },
+    { id: "kokchoy", cat: "drink", name: "Koʻk choy",          desc: "Choynak, 2–3 kishiga", price: 8000,  w: "700 ml", c: "#6FA860" },
+    { id: "limon",   cat: "drink", name: "Limonli choy",       desc: "Qora choy, limon, asal", price: 12000, w: "500 ml", c: "#D9B92B" },
+    { id: "anor",    cat: "drink", name: "Anor sharbati",      desc: "Yangi siqilgan, shakarsiz", price: 18000, w: "300 ml", c: "#A8123C" },
+    { id: "ayron",   cat: "drink", name: "Ayron",              desc: "Sovuq, tuzli, yangi qatiqdan", price: 10000, w: "300 ml", c: "#CFC8BC" },
+    { id: "chak",    cat: "sweet", name: "Chak-chak",          desc: "Asalli, yongʻoqli", price: 22000, w: "150 g", c: "#E0A93D" },
+    { id: "pishiriq",cat: "sweet", name: "Nisholda",           desc: "Yengil, qaymoqli, choyga", price: 20000, w: "100 g", c: "#E8DCC8" }
+  ];
+  var KEY = "anor-cart-v1";
+  var cart = {}, filter = "all", doneOrder = null, orderCount = 0, focusReq = null;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function money(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " soʻm"; }
+  function find(id) { return ITEMS.filter(function (x) { return x.id === id; })[0]; }
+  function load() {
+    try {
+      var p = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      Object.keys(p).forEach(function (k) { if (find(k) && p[k] > 0) cart[k] = Math.min(20, p[k] | 0); });
+    } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+  function count() { return Object.keys(cart).reduce(function (a, k) { return a + cart[k]; }, 0); }
+  function total() { return Object.keys(cart).reduce(function (a, k) { return a + cart[k] * find(k).price; }, 0); }
+  function change(id, d, scope) {
+    var q = (cart[id] || 0) + d;
+    if (q <= 0) delete cart[id]; else cart[id] = Math.min(20, q);
+    save(); focusReq = { id: id, act: d > 0 ? "plus" : "minus", scope: scope };
+    renderMenu(); renderCart(); renderBar();
+    focusReq = null;
+  }
+  function restoreFocus(scope) {
+    if (!focusReq || focusReq.scope !== scope) return;
+    var root = $(scope === "menu" ? "menu" : "panel"), sel = '[data-id="' + focusReq.id + '"]';
+    var n = root.querySelector(sel + '[data-act="' + focusReq.act + '"]');
+    if (!n && scope === "menu") n = root.querySelector(sel + '[data-act="add"]');
+    if (!n && scope === "panel") n = root.querySelector('[data-act="plus"]') || $("cart");
+    if (n) n.focus({ preventScroll: true });
+  }
+
+  function stepper(it, scope) {
+    var s = el("div", "step"), q = cart[it.id] || 0;
+    var m = el("button", "", "−"); m.type = "button"; m.setAttribute("data-id", it.id); m.setAttribute("data-act", "minus"); m.setAttribute("aria-label", it.name + ": kamaytirish");
+    var o = el("output", "", String(q)); o.setAttribute("aria-label", it.name + " soni");
+    var p = el("button", "", "+"); p.type = "button"; p.setAttribute("data-id", it.id); p.setAttribute("data-act", "plus"); p.setAttribute("aria-label", it.name + ": koʻpaytirish");
+    m.addEventListener("click", function () { change(it.id, -1, scope); });
+    p.addEventListener("click", function () { change(it.id, 1, scope); });
+    s.appendChild(m); s.appendChild(o); s.appendChild(p);
+    return s;
+  }
+
+  function renderChips() {
+    var box = $("chips"); box.textContent = "";
+    CATS.forEach(function (c) {
+      var b = el("button", "chip", c[1]); b.type = "button"; b.setAttribute("aria-pressed", String(filter === c[0]));
+      b.addEventListener("click", function () { filter = c[0]; renderChips(); renderMenu(); });
+      box.appendChild(b);
+    });
+  }
+  function renderMenu() {
+    var ul = $("menu"); ul.textContent = "";
+    ITEMS.filter(function (x) { return filter === "all" || x.cat === filter; }).forEach(function (it) {
+      var li = el("li", "item" + (cart[it.id] ? " in" : ""));
+      var pl = el("div", "plate"); pl.style.setProperty("--c", it.c); pl.setAttribute("aria-hidden", "true");
+      var body = el("div", "body");
+      body.appendChild(el("h3", "", it.name)); body.appendChild(el("p", "", it.desc));
+      var foot = el("div", "foot");
+      var pr = el("span", "price", money(it.price)); pr.appendChild(el("small", "", it.w));
+      foot.appendChild(pr);
+      if (cart[it.id]) foot.appendChild(stepper(it, "menu"));
+      else {
+        var a = el("button", "add", "Qoʻshish"); a.type = "button"; a.setAttribute("data-id", it.id); a.setAttribute("data-act", "add");
+        a.setAttribute("aria-label", it.name + ": savatga qoʻshish");
+        a.addEventListener("click", function () { change(it.id, 1, "menu"); });
+        foot.appendChild(a);
+      }
+      body.appendChild(foot); li.appendChild(pl); li.appendChild(body); ul.appendChild(li);
+    });
+    restoreFocus("menu");
+  }
+
+  /* validation */
+  function digits(v) { var d = v.replace(/\D/g, ""); if (d.indexOf("998") === 0 && d.length > 9) d = d.slice(3); return d; }
+  function fmtTel(d) { return d.replace(/^(\d{2})(\d{3})(\d{2})(\d{2}).*$/, "$1 $2 $3 $4"); }
+
+  function field(id, labelText, optional) {
+    var w = el("div", "fld"), l = el("label", "", labelText); l.setAttribute("for", id);
+    if (optional) { l.appendChild(document.createTextNode(" ")); l.appendChild(el("span", "opt", "(ixtiyoriy)")); }
+    w.appendChild(l); return w;
+  }
+  function addErr(w, id, text) {
+    var e = el("div", "err", text); e.id = id + "Err"; w.appendChild(e);
+  }
+  function setBad(w, inp, bad) {
+    w.classList.toggle("bad", bad);
+    if (bad) { inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", inp.id + "Err"); }
+    else { inp.removeAttribute("aria-invalid"); inp.removeAttribute("aria-describedby"); }
+  }
+
+  function renderCart() {
+    var p = $("panel"); p.textContent = "";
+    if (doneOrder) {
+      p.className = "panel done";
+      var h = el("h2", "", "Buyurtma qabul qilindi"); h.tabIndex = -1; h.id = "doneH";
+      p.appendChild(h);
+      p.appendChild(el("div", "no", "№ " + doneOrder.no));
+      p.appendChild(el("p", "", doneOrder.name + ", buyurtmangiz " + doneOrder.when + " tayyor boʻladi. Raqamingiz: +998 " + doneOrder.tel + "."));
+      var ul = el("ul", ""); doneOrder.lines.forEach(function (t) { ul.appendChild(el("li", "", t)); }); p.appendChild(ul);
+      p.appendChild(el("div", "total")).appendChild(el("span", "", "Jami"));
+      p.lastChild.appendChild(el("span", "", money(doneOrder.sum)));
+      p.appendChild(el("p", "hint", "Bu namuna: buyurtma haqiqatda yuborilmagan."));
+      var nb = el("button", "linkbtn", "Yangi buyurtma"); nb.type = "button";
+      nb.addEventListener("click", function () { doneOrder = null; renderCart(); renderBar(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+      p.appendChild(nb);
+      return;
+    }
+    p.className = "panel";
+    var head = el("div", "head"); head.appendChild(el("h2", "", "Savat")); head.appendChild(el("span", "label", count() + " ta"));
+    p.appendChild(head);
+    var keys = Object.keys(cart);
+    if (!keys.length) { p.appendChild(el("p", "empty", "Savat boʻsh. Menyudan taom tanlang, shu yerda koʻrinadi.")); }
+    else {
+      var ul2 = el("ul", "lines");
+      keys.forEach(function (k) {
+        var it = find(k), li = el("li", "line");
+        li.appendChild(el("span", "nm", it.name)); li.appendChild(el("span", "sum", money(it.price * cart[k])));
+        li.appendChild(stepper(it, "panel")); ul2.appendChild(li);
+      });
+      p.appendChild(ul2);
+      var t = el("div", "total"); t.appendChild(el("span", "", "Jami")); t.appendChild(el("span", "", money(total()))); p.appendChild(t);
+    }
+
+    var f = el("form", ""); f.noValidate = true; f.setAttribute("aria-label", "Buyurtma maʼlumotlari");
+    var wN = field("fName", "Ismingiz"); var iN = el("input", "inp"); iN.id = "fName"; iN.type = "text"; iN.autocomplete = "name"; iN.maxLength = 40;
+    wN.appendChild(iN); addErr(wN, "fName", "Ismingizni yozing, shunda buyurtmani nomingiz bilan aytamiz."); f.appendChild(wN);
+
+    var wT = field("fTel", "Telefon raqami"); var tel = el("div", "tel"); tel.appendChild(el("span", "", "+998"));
+    var iT = el("input", "inp"); iT.id = "fTel"; iT.type = "tel"; iT.inputMode = "numeric"; iT.autocomplete = "tel-national"; iT.placeholder = "90 123 45 67"; iT.maxLength = 14;
+    tel.appendChild(iT); wT.appendChild(tel); addErr(wT, "fTel", "Raqam 9 ta raqamdan iborat boʻlishi kerak, masalan 90 123 45 67."); f.appendChild(wT);
+
+    var wW = field("fWhen", "Qachon olib ketasiz"); var sW = el("select", "inp"); sW.id = "fWhen";
+    [["20 daqiqadan keyin", "20 daqiqadan keyin"], ["40 daqiqadan keyin", "40 daqiqadan keyin"], ["1 soatdan keyin", "1 soatdan keyin"]].forEach(function (o) {
+      var op = el("option", "", o[0]); op.value = o[1]; sW.appendChild(op);
+    });
+    wW.appendChild(sW); f.appendChild(wW);
+
+    var wC = field("fNote", "Izoh", true); var iC = el("textarea", "inp"); iC.id = "fNote"; iC.maxLength = 200; iC.placeholder = "Masalan: achchiq boʻlmasin";
+    wC.appendChild(iC); f.appendChild(wC);
+
+    var msg = el("div", "msg"); msg.setAttribute("role", "alert"); f.appendChild(msg);
+    var sb = el("button", "submit", keys.length ? "Buyurtma berish · " + money(total()) : "Buyurtma berish"); sb.type = "submit"; f.appendChild(sb);
+    f.appendChild(el("p", "hint", "Toʻlov olib ketishda, naqd yoki karta bilan."));
+
+    iN.addEventListener("input", function () { if (iN.value.trim().length >= 2) setBad(wN, iN, false); });
+    iT.addEventListener("input", function () { var d = digits(iT.value).slice(0, 9); iT.value = fmtTel(d.length === 9 ? d : d); if (d.length === 9) setBad(wT, iT, false); });
+    iT.addEventListener("blur", function () { var d = digits(iT.value); if (d.length === 9) iT.value = fmtTel(d); });
+
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); msg.textContent = "";
+      var name = iN.value.trim(), d = digits(iT.value), first = null;
+      var okN = name.length >= 2, okT = d.length === 9;
+      setBad(wN, iN, !okN); setBad(wT, iT, !okT);
+      if (!okN) first = iN; else if (!okT) first = iT;
+      if (!Object.keys(cart).length) { msg.textContent = "Avval savatga kamida bitta taom qoʻshing."; if (!first) { $("menuArea").scrollIntoView({ behavior: "smooth" }); } return; }
+      if (first) { first.focus(); return; }
+      orderCount++;
+      doneOrder = {
+        no: "A-" + String(100 + ((Date.now() / 1000 | 0) % 900)), name: name, tel: fmtTel(d), when: sW.value.replace(" keyin", "da").replace("dan", "da"),
+        sum: total(), lines: Object.keys(cart).map(function (k) { return find(k).name + " × " + cart[k]; })
+      };
+      cart = {}; save(); renderMenu(); renderCart(); renderBar();
+      var dh = $("doneH"); if (dh) { dh.focus(); }
+      $("cart").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    p.appendChild(f);
+    restoreFocus("panel");
+  }
+
+  function renderBar() {
+    var n = count(), on = n > 0 && !doneOrder;
+    $("bar").className = "bar" + (on ? " on" : "");
+    document.body.classList.toggle("has-bar", on);
+    $("barTotal").textContent = money(total());
+    $("barCount").textContent = n + " ta taom";
+  }
+  $("barGo").addEventListener("click", function () { $("cart").scrollIntoView({ behavior: "smooth", block: "start" }); var n = $("fName"); if (n) setTimeout(function () { n.focus({ preventScroll: true }); }, 450); });
+
+  load(); renderChips(); renderMenu(); renderCart(); renderBar();
+})();
+</script>
+</body>
+</html>
